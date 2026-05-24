@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valutazione tra pari · TBL</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #F5F4F0;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+
+  .card {
+    background: #FAFAF8;
+    border-radius: 16px;
+    padding: 32px;
+    max-width: 560px;
+    width: 100%;
+    border: 0.5px solid #D3D1C7;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  }
+
+  .badge {
+    display: inline-block;
+    background: #1C4F82;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    color: #2C2C2A;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+
+  .subtitle {
+    color: #5F5E5A;
+    font-size: 13px;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  /* Info box criteri */
+  .criteri-box {
+    background: #EBF4FF;
+    border-left: 3px solid #1C4F82;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 16px;
+    margin-bottom: 24px;
+  }
+  .criteri-title {
+    color: #1C4F82;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .criteri-list {
+    list-style: none;
+    padding: 0;
+  }
+  .criteri-list li {
+    color: #0C447C;
+    font-size: 12px;
+    line-height: 1.6;
+    padding-left: 14px;
+    position: relative;
+  }
+  .criteri-list li::before {
+    content: "·";
+    position: absolute;
+    left: 4px;
+    color: #378ADD;
+    font-weight: 700;
+  }
+
+  /* Punti rimasti */
+  .points-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    background: #F1EFE8;
+    border-radius: 10px;
+    border: 1px solid #D3D1C7;
+  }
+  .points-label { color: #5F5E5A; font-size: 13px; font-weight: 500; }
+  .points-count {
+    font-size: 28px;
+    font-weight: 700;
+    color: #2C2C2A;
+    transition: color 0.2s;
+    min-width: 50px;
+    text-align: right;
+  }
+  .points-count.zero { color: #1D9E75; }
+  .points-count.warning { color: #BA7517; }
+  .points-count.over { color: #E24B4A; }
+
+  .points-sub {
+    font-size: 11px;
+    color: #888780;
+    text-align: right;
+    margin-bottom: 16px;
+  }
+
+  /* Barra progresso punti */
+  .prog-wrap {
+    background: #E8E6DF;
+    border-radius: 6px;
+    height: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    border-radius: 6px;
+    background: #1C4F82;
+    transition: width 0.3s ease, background 0.3s;
+  }
+  .prog-fill.complete { background: #1D9E75; }
+  .prog-fill.over { background: #E24B4A; }
+
+  /* Member rows */
+  .members { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+
+  .member {
+    background: #F1EFE8;
+    border: 1px solid #D3D1C7;
+    border-radius: 10px;
+    padding: 14px 16px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .member.has-points { border-color: #1C4F82; background: #EBF4FF; }
+
+  .member-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .member-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #2C2C2A;
+  }
+  .member.has-points .member-name { color: #0C447C; }
+
+  .member-pct {
+    font-size: 22px;
+    font-weight: 700;
+    color: #888780;
+    min-width: 56px;
+    text-align: right;
+    transition: color 0.2s;
+  }
+  .member.has-points .member-pct { color: #1C4F82; }
+
+  .member-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    height: 6px;
+    accent-color: #1C4F82;
+    cursor: pointer;
+  }
+
+  .btn-ctrl {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, transform 0.1s;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .btn-ctrl:active { transform: scale(0.9); }
+  .btn-minus {
+    background: #E8E6DF;
+    color: #888780;
+  }
+  .btn-minus:hover { background: #D3D1C7; color: #2C2C2A; }
+  .btn-plus {
+    background: #1C4F82;
+    color: white;
+  }
+  .btn-plus:hover { background: #0C447C; }
+  .btn-plus:disabled { background: #D3D1C7; color: #888780; cursor: not-allowed; }
+  .btn-minus:disabled { background: #F1EFE8; color: #D3D1C7; cursor: not-allowed; }
+
+  /* Nota anonimato */
+  .anon-note {
+    background: #E8F5EF;
+    border-left: 3px solid #1D9E75;
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    margin-bottom: 20px;
+    color: #085041;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* Submit */
+  .btn-submit {
+    width: 100%;
+    padding: 14px;
+    background: #1C4F82;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn-submit:hover { background: #0C447C; }
+  .btn-submit:active { transform: scale(0.98); }
+  .btn-submit:disabled {
+    background: #D3D1C7;
+    color: #888780;
+    cursor: not-allowed;
+  }
+
+  .btn-hint {
+    text-align: center;
+    color: #888780;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+
+  /* Success */
+  .success { display: none; }
+  .success.show { display: block; }
+
+  .success-top {
+    text-align: center;
+    padding: 16px 0 24px;
+  }
+  .success-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #E8F5EF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    margin: 0 auto 16px;
+    color: #1D9E75;
+  }
+  .success-top h2 { color: #1D9E75; font-size: 22px; margin-bottom: 6px; }
+  .success-top p { color: #5F5E5A; font-size: 13px; line-height: 1.6; }
+
+  .summary {
+    background: #F1EFE8;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .summary-title {
+    color: #888780;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #E8E6DF;
+    font-size: 13px;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-name { color: #444441; font-weight: 500; }
+  .summary-pct { color: #1C4F82; font-weight: 700; font-size: 15px; }
+
+  .btn-restart {
+    width: 100%;
+    background: #F1EFE8;
+    color: #5F5E5A;
+    border: 1px solid #D3D1C7;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-restart:hover { background: #E8E6DF; color: #2C2C2A; }
+
+  .form-section { display: block; }
+  .form-section.hide { display: none; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="badge">Valutazione tra pari · TBL · Metodo Michaelsen</div>
+  <h1>Come ha lavorato il tuo gruppo?</h1>
+  <p class="subtitle">
+    Prima di tutto, dimmi chi sei — il tuo nome non verrà registrato.
+  </p>
+
+  <div class="form-section" id="formSection">
+
+    <!-- Chi sei -->
+    <div style="margin-bottom: 24px;">
+      <label style="display:block; color:#5F5E5A; font-size:13px; font-weight:600; margin-bottom:8px;">Seleziona il tuo nome:</label>
+      <select id="selfSelect" onchange="onSelfChange()"
+        style="width:100%; background:#F1EFE8; border:1px solid #D3D1C7; border-radius:8px; color:#2C2C2A; padding:10px 14px; font-size:14px; outline:none; cursor:pointer;">
+        <option value="">— scegli il tuo nome —</option>
+        <option value="Giulia">Giulia</option>
+        <option value="Samir">Samir</option>
+        <option value="Chiara">Chiara</option>
+        <option value="Marco">Marco</option>
+        <option value="Fatima">Fatima</option>
+      </select>
+    </div>
+
+    <!-- Sezione voto — nascosta finché non si sceglie il nome -->
+    <div id="votoSection" style="display:none;">
+
+      <p class="subtitle" style="margin-bottom:20px;">
+        Distribuisci <strong style="color:#1C4F82">100 punti</strong> tra i tuoi <strong style="color:#1C4F82">4 compagni</strong>.
+        Non attribuire lo stesso punteggio a più di una persona.
+        <strong>La tua valutazione è anonima.</strong>
+      </p>
+
+    <!-- Criteri guida -->
+    <div class="criteri-box">
+      <div class="criteri-title">Domande guida per la valutazione</div>
+      <ul class="criteri-list">
+        <li>Ha partecipato attivamente alle discussioni del gruppo?</li>
+        <li>Si è preparato/a individualmente prima dell'attività?</li>
+        <li>Ha contribuito con idee utili alla T-Application?</li>
+        <li>Ha collaborato rispettando i ruoli e i tempi?</li>
+        <li>Ha supportato i compagni in difficoltà?</li>
+      </ul>
+    </div>
+
+    <!-- Punti rimasti -->
+    <div class="points-bar">
+      <span class="points-label">Punti da distribuire</span>
+      <div>
+        <div class="points-count" id="pointsCount">100</div>
+      </div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-fill" id="progFill" style="width:0%"></div>
+    </div>
+
+    <!-- Membri -->
+    <div class="members" id="membersContainer"></div>
+
+    <!-- Nota anonimato -->
+    <div class="anon-note">
+      🔒 La valutazione è anonima — le risposte vengono inviate direttamente alla docente senza indicare il tuo nome.
+    </div>
+
+    <!-- Submit -->
+    <button class="btn-submit" id="btnSubmit" disabled onclick="submit()">
+      Invia valutazione →
+    </button>
+    <p class="btn-hint" id="btnHint">Distribuisci tutti i 100 punti per poter inviare</p>
+
+    </div><!-- fine votoSection -->
+
+  </div>
+
+  <!-- Schermata successo -->
+  <div class="success" id="successScreen">
+    <div class="success-top">
+      <div class="success-icon">✓</div>
+      <h2>Valutazione inviata!</h2>
+      <p>Grazie per la tua valutazione.<br>I risultati sono stati registrati in modo anonimo.</p>
+    </div>
+    <div class="summary" id="summaryBox"></div>
+    <button class="btn-restart" onclick="restart()">↺ Ricomincia</button>
+  </div>
+
+</div>
+
+<script>
+const ALL_MEMBERS = [
+  "Giulia",
+  "Samir",
+  "Chiara",
+  "Marco",
+  "Fatima"
+];
+
+let activeMembers = [];
+let points = [];
+
+function onSelfChange() {
+  const self = document.getElementById('selfSelect').value;
+  if (!self) {
+    document.getElementById('votoSection').style.display = 'none';
+    return;
+  }
+  activeMembers = ALL_MEMBERS.filter(m => m !== self);
+  points = activeMembers.map(() => 0);
+  document.getElementById('votoSection').style.display = 'block';
+  renderMembers();
+}
+
+function getTotal() {
+  return points.reduce((a, b) => a + b, 0);
+}
+
+function getRemaining() {
+  return 100 - getTotal();
+}
+
+function renderMembers() {
+  const container = document.getElementById('membersContainer');
+  container.innerHTML = '';
+
+  activeMembers.forEach((name, i) => {
+    const div = document.createElement('div');
+    div.className = points[i] > 0 ? 'member has-points' : 'member';
+    div.id = `member${i}`;
+
+    div.innerHTML = `
+      <div class="member-top">
+        <div class="member-name">${name}</div>
+        <div class="member-pct" id="pct${i}">${points[i]}%</div>
+      </div>
+      <div class="member-controls">
+        <button class="btn-ctrl btn-minus" id="minus${i}" onclick="change(${i}, -5)">−</button>
+        <input type="range" id="range${i}" min="0" max="100" step="1" value="${points[i]}"
+          oninput="setDirect(${i}, +this.value)">
+        <button class="btn-ctrl btn-plus" id="plus${i}" onclick="change(${i}, +5)">+</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+
+  updateAll();
+}
+
+function change(idx, delta) {
+  const rem = getRemaining();
+  if (delta > 0 && rem <= 0) return;
+  if (delta < 0 && points[idx] <= 0) return;
+
+  const actualDelta = delta > 0 ? Math.min(delta, rem) : Math.max(delta, -points[idx]);
+  points[idx] += actualDelta;
+  updateAll();
+}
+
+function setDirect(idx, val) {
+  const oldVal = points[idx];
+  const diff = val - oldVal;
+  const rem = getRemaining();
+
+  if (diff > 0 && diff > rem) {
+    points[idx] = oldVal + rem;
+  } else if (val < 0) {
+    points[idx] = 0;
+  } else {
+    points[idx] = val;
+  }
+  updateAll();
+}
+
+function updateAll() {
+  const total = getTotal();
+  const rem = 100 - total;
+
+  const el = document.getElementById('pointsCount');
+  el.textContent = rem;
+  if (rem === 0) {
+    el.className = 'points-count zero';
+  } else if (rem < 30) {
+    el.className = 'points-count warning';
+  } else {
+    el.className = 'points-count';
+  }
+
+  const pct = Math.min(100, Math.round(total));
+  const bar = document.getElementById('progFill');
+  bar.style.width = pct + '%';
+  bar.className = pct >= 100 ? 'prog-fill complete' : 'prog-fill';
+
+  activeMembers.forEach((_, i) => {
+    const memberEl = document.getElementById(`member${i}`);
+    const pctEl = document.getElementById(`pct${i}`);
+    const rangeEl = document.getElementById(`range${i}`);
+    const minusEl = document.getElementById(`minus${i}`);
+    const plusEl = document.getElementById(`plus${i}`);
+
+    if (memberEl) memberEl.className = points[i] > 0 ? 'member has-points' : 'member';
+    if (pctEl) pctEl.textContent = points[i] + '%';
+    if (rangeEl) rangeEl.value = points[i];
+    if (minusEl) minusEl.disabled = points[i] <= 0;
+    if (plusEl) plusEl.disabled = rem <= 0;
+  });
+
+  const btn = document.getElementById('btnSubmit');
+  const hint = document.getElementById('btnHint');
+  if (total === 100) {
+    btn.disabled = false;
+    hint.textContent = 'Tutti i punti distribuiti — puoi inviare!';
+    hint.style.color = '#1D9E75';
+  } else {
+    btn.disabled = true;
+    hint.textContent = `Distribuisci tutti i 100 punti per poter inviare (mancano ${rem})`;
+    hint.style.color = '#888780';
+  }
+}
+
+function submit() {
+  document.getElementById('formSection').classList.add('hide');
+  const s = document.getElementById('successScreen');
+  s.classList.add('show');
+
+  const box = document.getElementById('summaryBox');
+  box.innerHTML = '<div class="summary-title">Riepilogo valutazione</div>';
+  const sorted = activeMembers.map((name, i) => ({ name, pct: points[i] }))
+    .sort((a, b) => b.pct - a.pct);
+
+  sorted.forEach(({ name, pct }) => {
+    const row = document.createElement('div');
+    row.className = 'summary-row';
+    row.innerHTML = `<span class="summary-name">${name}</span><span class="summary-pct">${pct}%</span>`;
+    box.appendChild(row);
+  });
+}
+
+function restart() {
+  points = activeMembers.map(() => 0);
+  document.getElementById('selfSelect').value = '';
+  document.getElementById('votoSection').style.display = 'none';
+  document.getElementById('formSection').classList.remove('hide');
+  document.getElementById('successScreen').classList.remove('show');
+  activeMembers = [];
+  points = [];
+}
+</script>
+</body>
+</html>
